@@ -75,6 +75,7 @@ public final class io/github/wulkanowy/sdk/Sdk {
 	public final fun getStudentInfo (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getStudentPhoto (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getStudentThreats (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getStudentsEduVulcan (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getStudentsFromHebe (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun getStudentsFromHebe$default (Lio/github/wulkanowy/sdk/Sdk;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getStudentsHybrid (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -151,6 +152,7 @@ public final class io/github/wulkanowy/sdk/Sdk$ScrapperLoginType : java/lang/Enu
 	public static final field ADFSLightCufs Lio/github/wulkanowy/sdk/Sdk$ScrapperLoginType;
 	public static final field ADFSLightScoped Lio/github/wulkanowy/sdk/Sdk$ScrapperLoginType;
 	public static final field AUTO Lio/github/wulkanowy/sdk/Sdk$ScrapperLoginType;
+	public static final field EDUVULCAN Lio/github/wulkanowy/sdk/Sdk$ScrapperLoginType;
 	public static final field STANDARD Lio/github/wulkanowy/sdk/Sdk$ScrapperLoginType;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/wulkanowy/sdk/Sdk$ScrapperLoginType;

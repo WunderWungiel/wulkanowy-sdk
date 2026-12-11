@@ -7,4 +7,6 @@ plugins {
 dependencies {
     implementation project(":sdk-hebe")
     implementation project(":sdk-scrapper")
+
+    testImplementation "io.mockk:mockk-jvm:1.13.10"
 }

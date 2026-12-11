@@ -93,11 +93,19 @@ class Sdk {
         ADFSLight,
         ADFSLightScoped,
         ADFSLightCufs,
+        EDUVULCAN,
     }
 
-    private val scrapper = Scrapper()
+    private val scrapper: Scrapper
 
-    private val hebe = Hebe()
+    private val hebe: Hebe
+
+    constructor() : this(Scrapper(), Hebe())
+
+    internal constructor(scrapper: Scrapper, hebe: Hebe) {
+        this.scrapper = scrapper
+        this.hebe = hebe
+    }
 
     private val registerTimeZone = ZoneId.of("Europe/Warsaw")
 
@@ -341,6 +349,19 @@ class Sdk {
             it.password = password
             it.symbol = symbol
             it.getUserSubjects().mapUser()
+        }
+    }
+
+    /**
+     * Discovers the pupils of an eduVULCAN account (`eduvulcan.pl`) across all its diaries. Pupils come back with
+     * `loginType = EDUVULCAN`, `loginMode = SCRAPPER`, `isEduOne = true` and `scrapperBaseUrl = "https://{diary domain}"`;
+     * a diary that can't be read is a symbol with `error` and no pupils.
+     */
+    suspend fun getStudentsEduVulcan(email: String, password: String): RegisterUser = withContext(Dispatchers.IO) {
+        scrapper.let {
+            it.email = email
+            it.password = password
+            it.getStudentsEduVulcan().mapUser()
         }
     }
 

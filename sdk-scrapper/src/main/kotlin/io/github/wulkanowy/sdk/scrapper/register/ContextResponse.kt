@@ -11,96 +11,102 @@ internal data class ContextResponse(
     val students: List<ContextStudent>,
 )
 
+/**
+ * Only [key], [registerId] and [studentName] are required: eduVULCAN adds and drops Context fields between releases,
+ * so every other field has a default and unknown keys are ignored by the SDK `Json`.
+ */
 @Serializable
 internal data class ContextStudent(
     @SerialName("config")
-    val config: ContextConfig,
+    val config: ContextConfig = ContextConfig(),
     @Serializable(with = CustomDateAdapter::class)
     @SerialName("dziennikDataOd")
-    val registerDateFrom: LocalDateTime,
+    val registerDateFrom: LocalDateTime? = null,
     @Serializable(with = CustomDateAdapter::class)
     @SerialName("dziennikDataDo")
-    val registerDateTo: LocalDateTime,
+    val registerDateTo: LocalDateTime? = null,
+    @SerialName("aktywny")
+    val isActive: Boolean = true,
     @SerialName("globalKeySkrzynka")
-    val globalKeyMailbox: String,
+    val globalKeyMailbox: String = "",
     @SerialName("idDziennik")
     val registerId: Int,
     @SerialName("is13")
-    val is13: Boolean,
+    val is13: Boolean = false,
     @SerialName("isArtystyczna")
-    val isArtystyczna: Boolean,
+    val isArtystyczna: Boolean = false,
     @SerialName("isArtystyczna13")
-    val isArtystyczna13: Boolean,
+    val isArtystyczna13: Boolean = false,
     @SerialName("isDorosli")
-    val isAdults: Boolean,
+    val isAdults: Boolean = false,
     @SerialName("isPolicealna")
-    val isPolicealna: Boolean,
+    val isPolicealna: Boolean = false,
     @SerialName("isPrzedszkolak")
-    val isPrzedszkolak: Boolean,
+    val isPrzedszkolak: Boolean = false,
     @SerialName("isSpecjalna")
-    val isSpecjalna: Boolean,
+    val isSpecjalna: Boolean = false,
     @SerialName("isUczen")
-    val isStudent: Boolean,
+    val isStudent: Boolean = false,
     @SerialName("isWychowanek")
-    val isWychowanek: Boolean,
+    val isWychowanek: Boolean = false,
     @SerialName("jednostka")
-    val schoolName: String,
+    val schoolName: String = "",
     @SerialName("jednostkaGodzinaOd")
-    val schoolHourFrom: String?,
+    val schoolHourFrom: String? = null,
     @SerialName("jednostkaGodzinaDo")
-    val schoolHourTo: String?,
+    val schoolHourTo: String? = null,
     @SerialName("key")
     val key: String,
     @SerialName("oddzial")
-    val className: String,
+    val className: String = "",
     @SerialName("opiekunUcznia")
-    val opiekunUcznia: Boolean,
+    val opiekunUcznia: Boolean = false,
     @SerialName("pelnoletniUczen")
-    val isAdultStudent: Boolean,
+    val isAdultStudent: Boolean = false,
     @SerialName("posiadaPesel")
-    val hasPesel: Boolean,
+    val hasPesel: Boolean = false,
     @SerialName("rodzajDziennika")
-    val registerType: Int,
+    val registerType: Int = 0,
     @SerialName("uczen")
     val studentName: String,
     @SerialName("wymagaAutoryzacji")
-    val isAuthorizationRequired: Boolean,
+    val isAuthorizationRequired: Boolean = false,
 )
 
 @Serializable
 internal data class ContextConfig(
     @SerialName("isDydaktyka")
-    val isDydaktyka: Boolean,
+    val isDydaktyka: Boolean = false,
     @SerialName("isJadlospis")
-    val isJadlospis: Boolean,
+    val isJadlospis: Boolean = false,
     @SerialName("isLekcjeZaplanowane")
-    val isLekcjeZaplanowane: Boolean,
+    val isLekcjeZaplanowane: Boolean = false,
     @SerialName("isLekcjeZrealizowane")
-    val showCompletedLessons: Boolean,
+    val showCompletedLessons: Boolean = false,
     @SerialName("isNadzorPedagogiczny")
-    val isNadzorPedagogiczny: Boolean,
+    val isNadzorPedagogiczny: Boolean = false,
     @SerialName("isOffice365")
-    val isOffice365: Boolean,
+    val isOffice365: Boolean = false,
     @SerialName("isOplaty")
-    val isOplaty: Boolean,
+    val isOplaty: Boolean = false,
     @SerialName("isPlatnosci")
-    val isPlatnosci: Boolean,
+    val isPlatnosci: Boolean = false,
     @SerialName("isPodreczniki")
-    val isPodreczniki: Boolean,
+    val isPodreczniki: Boolean = false,
     @SerialName("isScalanieKont")
-    val isScalanieKont: Boolean,
+    val isScalanieKont: Boolean = false,
     @SerialName("isSynchronizacjaEsb")
-    val isSynchronizacjaEsb: Boolean,
+    val isSynchronizacjaEsb: Boolean = false,
     @SerialName("isZaplac")
-    val isZaplac: Boolean,
+    val isZaplac: Boolean = false,
     @SerialName("isZglaszanieNieobecnosci")
-    val isZglaszanieNieobecnosci: Boolean,
+    val isZglaszanieNieobecnosci: Boolean = false,
     @SerialName("isZmianaZdjecia")
-    val isZmianaZdjecia: Boolean,
+    val isZmianaZdjecia: Boolean = false,
     @SerialName("oneDriveClientId")
-    val oneDriveClientId: String,
+    val oneDriveClientId: String = "",
     @SerialName("payByNetUrlForPayment")
-    val payByNetUrlForPayment: String,
+    val payByNetUrlForPayment: String = "",
     @SerialName("projectClient")
-    val projectClient: String?,
+    val projectClient: String? = null,
 )

@@ -34,6 +34,7 @@ import io.github.wulkanowy.sdk.scrapper.register.RegisterStudent
 import io.github.wulkanowy.sdk.scrapper.register.RegisterUser
 import io.github.wulkanowy.sdk.scrapper.register.Semester
 import io.github.wulkanowy.sdk.scrapper.repository.AccountRepository
+import io.github.wulkanowy.sdk.scrapper.repository.EduVulcanRegisterRepository
 import io.github.wulkanowy.sdk.scrapper.repository.HomepageRepository
 import io.github.wulkanowy.sdk.scrapper.repository.MessagesRepository
 import io.github.wulkanowy.sdk.scrapper.repository.RegisterRepository
@@ -328,6 +329,16 @@ class Scrapper {
         )
     }
 
+    private val eduVulcanRegister by resettableLazy(changeManager) {
+        EduVulcanRegisterRepository(
+            email = email,
+            password = password,
+            loginHelper = serviceManager.eduVulcanLoginHelper,
+            studentPlus = serviceManager.getStudentPlusService(withLogin = true),
+            session = serviceManager.eduVulcanSession,
+        )
+    }
+
     private val studentStart: StudentStartRepository by resettableLazy(changeManager) {
         if (0 == studentId) throw ScrapperException("Student id is not set")
         if (0 == classId && 0 == kindergartenDiaryId) throw ScrapperException("Class id is not set")
@@ -379,6 +390,16 @@ class Scrapper {
     }
 
     suspend fun getUserSubjects(): RegisterUser = register.getUserSubjects()
+
+    /**
+     * Logs in to eduVULCAN with [email] / [password] and lists the pupils of every diary the account can open.
+     * Switches [loginType] to [LoginType.EDUVULCAN]. A diary that can't be read (e.g. inactive pupil) is returned as a
+     * symbol with `error` and no students.
+     */
+    suspend fun getStudentsEduVulcan(): RegisterUser {
+        loginType = LoginType.EDUVULCAN
+        return eduVulcanRegister.getStudentsEduVulcan()
+    }
 
     // AUTHORIZED - student
 
