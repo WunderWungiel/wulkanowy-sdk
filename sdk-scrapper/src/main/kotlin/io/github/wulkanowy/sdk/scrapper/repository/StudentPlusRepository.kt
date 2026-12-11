@@ -19,6 +19,8 @@ import io.github.wulkanowy.sdk.scrapper.grades.Grades
 import io.github.wulkanowy.sdk.scrapper.grades.mapGradesList
 import io.github.wulkanowy.sdk.scrapper.grades.mapGradesSummary
 import io.github.wulkanowy.sdk.scrapper.handleErrors
+import io.github.wulkanowy.sdk.scrapper.home.LuckyNumber
+import io.github.wulkanowy.sdk.scrapper.home.LuckyNumberResponse
 import io.github.wulkanowy.sdk.scrapper.homework.Homework
 import io.github.wulkanowy.sdk.scrapper.mobile.Device
 import io.github.wulkanowy.sdk.scrapper.mobile.TokenResponse
@@ -40,6 +42,9 @@ import io.github.wulkanowy.sdk.scrapper.timetable.Timetable
 import io.github.wulkanowy.sdk.scrapper.timetable.TimetableDayHeader
 import io.github.wulkanowy.sdk.scrapper.timetable.mapCompletedLessons
 import io.github.wulkanowy.sdk.scrapper.toFormat
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 import org.jsoup.Jsoup
 import org.slf4j.LoggerFactory
 import java.net.HttpURLConnection
@@ -220,6 +225,23 @@ internal class StudentPlusRepository(
     suspend fun getRegisteredDevices(studentId: Int, diaryId: Int, unitId: Int): List<Device> {
         val key = getKey(studentId, diaryId, unitId)
         return api.getRegisteredDevices(key = key)
+    }
+
+    suspend fun getLuckyNumber(studentId: Int, diaryId: Int, unitId: Int): LuckyNumber? {
+        val key = getKey(studentId, diaryId, unitId)
+        // the web app draws today's number first; a failure here must not prevent reading it
+        try {
+            api.drawLuckyNumber(body = mapOf("key" to key))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.warn("Lucky number draw failed: {}", e.javaClass.simpleName)
+        }
+        val body = api.getLuckyNumber(key = key).body()?.string()?.trim().orEmpty()
+        if (body.isEmpty() || body == "null") return null
+
+        val number = Json { ignoreUnknownKeys = true }.decodeFromString<LuckyNumberResponse>(body).number
+        return number?.takeIf { it > 0 }?.let { LuckyNumber(unitName = "", school = "", number = it) }
     }
 
     suspend fun getToken(studentId: Int, diaryId: Int, unitId: Int): TokenResponse {

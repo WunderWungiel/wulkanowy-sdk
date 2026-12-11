@@ -681,6 +681,10 @@ class Sdk {
     }
 
     suspend fun getLuckyNumber(unitName: String = ""): LuckyNumber? = withContext(Dispatchers.IO) {
+        if (isEduOne) {
+            return@withContext scrapper.getLuckyNumberEduOne()?.let { LuckyNumber(it.unitName, it.school, it.number) }
+        }
+
         val numbers = getKidsLuckyNumbers()
 
         // if lucky number unitName match unit name from student tile

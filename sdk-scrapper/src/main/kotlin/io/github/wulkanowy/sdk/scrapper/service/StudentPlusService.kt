@@ -22,6 +22,7 @@ import io.github.wulkanowy.sdk.scrapper.student.StudentPhoto
 import io.github.wulkanowy.sdk.scrapper.timetable.CompletedLesson
 import io.github.wulkanowy.sdk.scrapper.timetable.LessonPlus
 import io.github.wulkanowy.sdk.scrapper.timetable.TimetablePlusHeader
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -92,6 +93,16 @@ internal interface StudentPlusService {
     suspend fun getRegisteredDevices(
         @Query("key") key: String,
     ): List<Device>
+
+    @POST("api/SzczesliwyNumerTablica")
+    suspend fun drawLuckyNumber(
+        @Body body: Map<String, String>,
+    ): Response<Unit>
+
+    @GET("api/SzczesliwyNumerTablica")
+    suspend fun getLuckyNumber(
+        @Query("key") key: String,
+    ): Response<ResponseBody>
 
     @POST("api/RejestracjaUrzadzeniaToken")
     suspend fun createDeviceRegistrationToken(

@@ -642,6 +642,8 @@ class Scrapper {
 
     suspend fun getFreeDays(): List<String> = homepage.getFreeDays()
 
+    suspend fun getLuckyNumberEduOne(): LuckyNumber? = studentPlus.getLuckyNumber(studentId, diaryId, unitId)
+
     suspend fun getKidsLuckyNumbers(): List<LuckyNumber> = homepage.getKidsLuckyNumbers()
 
     suspend fun getKidsLessonPlan(): List<String> = homepage.getKidsLessonPlan()

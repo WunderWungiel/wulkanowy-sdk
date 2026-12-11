@@ -56,6 +56,7 @@ public final class io/github/wulkanowy/sdk/scrapper/Scrapper {
 	public final fun getLastTests (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getLogLevel ()Lokhttp3/logging/HttpLoggingInterceptor$Level;
 	public final fun getLoginType ()Lio/github/wulkanowy/sdk/scrapper/Scrapper$LoginType;
+	public final fun getLuckyNumberEduOne (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getMailboxes (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getMenu (Ljava/time/LocalDate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getMessageDetails (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
