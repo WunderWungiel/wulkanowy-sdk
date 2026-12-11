@@ -4,6 +4,7 @@ import io.github.wulkanowy.sdk.scrapper.attendance.Attendance
 import io.github.wulkanowy.sdk.scrapper.attendance.AttendanceExcusePlusRequest
 import io.github.wulkanowy.sdk.scrapper.attendance.AttendanceExcusesPlusResponse
 import io.github.wulkanowy.sdk.scrapper.attendance.AttendanceSummaryResponse
+import io.github.wulkanowy.sdk.scrapper.attendance.SubjectResponse
 import io.github.wulkanowy.sdk.scrapper.conferences.Conference
 import io.github.wulkanowy.sdk.scrapper.exams.ExamDetailsPlus
 import io.github.wulkanowy.sdk.scrapper.grades.GradeSemester
@@ -103,6 +104,11 @@ internal interface StudentPlusService {
     suspend fun getLuckyNumber(
         @Query("key") key: String,
     ): Response<ResponseBody>
+
+    @GET("api/Przedmioty")
+    suspend fun getSubjects(
+        @Query("key") key: String,
+    ): List<SubjectResponse>
 
     @POST("api/RejestracjaUrzadzeniaToken")
     suspend fun createDeviceRegistrationToken(

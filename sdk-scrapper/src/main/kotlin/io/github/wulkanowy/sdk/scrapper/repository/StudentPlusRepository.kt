@@ -9,6 +9,7 @@ import io.github.wulkanowy.sdk.scrapper.attendance.AttendanceExcusePlusResponseI
 import io.github.wulkanowy.sdk.scrapper.attendance.AttendanceExcusesPlusResponse
 import io.github.wulkanowy.sdk.scrapper.attendance.AttendanceSummary
 import io.github.wulkanowy.sdk.scrapper.attendance.SentExcuseStatus
+import io.github.wulkanowy.sdk.scrapper.attendance.Subject
 import io.github.wulkanowy.sdk.scrapper.conferences.Conference
 import io.github.wulkanowy.sdk.scrapper.exams.Exam
 import io.github.wulkanowy.sdk.scrapper.exception.FeatureDisabledException
@@ -62,6 +63,8 @@ internal class StudentPlusRepository(
         const val REPLACEMENT = 1
         const val RELOCATION = 2
         const val CANCELLATION = 3
+        const val ALL_SUBJECTS_ID = -1
+        const val ALL_SUBJECTS_NAME = "Wszystkie"
     }
 
     private fun LocalDate.toISOFormat(): String = toFormat("yyyy-MM-dd'T00:00:00'")
@@ -242,6 +245,14 @@ internal class StudentPlusRepository(
 
         val number = Json { ignoreUnknownKeys = true }.decodeFromString<LuckyNumberResponse>(body).number
         return number?.takeIf { it > 0 }?.let { LuckyNumber(unitName = "", school = "", number = it) }
+    }
+
+    suspend fun getSubjects(studentId: Int, diaryId: Int, unitId: Int): List<Subject> {
+        val key = getKey(studentId, diaryId, unitId)
+        val subjects = api.getSubjects(key = key).map { Subject(name = it.nazwa, value = it.id) }
+        // "Wszystkie" (id -1) is the all-subjects filter; prepend only if the API does not already return it
+        if (subjects.any { it.value == ALL_SUBJECTS_ID }) return subjects
+        return listOf(Subject(name = ALL_SUBJECTS_NAME, value = ALL_SUBJECTS_ID)) + subjects
     }
 
     suspend fun getToken(studentId: Int, diaryId: Int, unitId: Int): TokenResponse {

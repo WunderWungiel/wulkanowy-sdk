@@ -447,7 +447,7 @@ class Scrapper {
     }
 
     suspend fun getSubjects(): List<Subject> = when (isEduOne) {
-        true -> listOf(Subject())
+        true -> studentPlus.getSubjects(studentId, diaryId, unitId)
         else -> student.getSubjects()
     }
 
