@@ -1,5 +1,6 @@
 package io.github.wulkanowy.sdk.scrapper.repository
 
+import io.github.wulkanowy.sdk.scrapper.exception.VulcanClientError
 import io.github.wulkanowy.sdk.scrapper.login.CertificateResponse
 import io.github.wulkanowy.sdk.scrapper.login.UrlGenerator
 import io.github.wulkanowy.sdk.scrapper.messages.Mailbox
@@ -13,6 +14,7 @@ import io.github.wulkanowy.sdk.scrapper.parseName
 import io.github.wulkanowy.sdk.scrapper.service.MessagesService
 import io.github.wulkanowy.sdk.scrapper.toMailbox
 import io.github.wulkanowy.sdk.scrapper.toRecipient
+import kotlinx.coroutines.delay
 import org.jsoup.Jsoup
 import org.slf4j.LoggerFactory
 import pl.droidsonroids.jspoon.Jspoon
@@ -31,7 +33,17 @@ internal class MessagesRepository(
     companion object {
         @JvmStatic
         private val logger = LoggerFactory.getLogger(this::class.java)
+
+        /** eduVULCAN inbox answers HTTP 409 while busy; one retry after this delay (docs/api.md §Messages). */
+        private const val INBOX_CONFLICT_RETRY_DELAY_MS = 2_000L
+        private const val HTTP_CONFLICT = 409
     }
+
+    /**
+     * eduVULCAN (`wiadomosci.{domain}/{city}/`): the session, the `/App` init and the VParam headers are handled by
+     * the `EDUVULCAN` auto-login interceptor, so the legacy `LoginEndpoint.aspx` module login is skipped.
+     */
+    private val isEduVulcan get() = urlGenerator.isEduVulcan
 
     suspend fun getMailboxes(): List<Mailbox> {
         return api.getMailboxes().map {
@@ -46,13 +58,15 @@ internal class MessagesRepository(
     }
 
     suspend fun getReceivedMessages(mailboxKey: String?, lastMessageKey: Int = 0, pageSize: Int = 50): List<MessageMeta> {
-        val messages = when (mailboxKey) {
-            null -> api.getReceived(lastMessageKey = lastMessageKey, pageSize = pageSize)
-            else -> api.getReceivedMailbox(
-                mailboxKey = mailboxKey,
-                lastMessageKey = lastMessageKey,
-                pageSize = pageSize,
-            )
+        val messages = retryInboxConflict {
+            when (mailboxKey) {
+                null -> api.getReceived(lastMessageKey = lastMessageKey, pageSize = pageSize)
+                else -> api.getReceivedMailbox(
+                    mailboxKey = mailboxKey,
+                    lastMessageKey = lastMessageKey,
+                    pageSize = pageSize,
+                )
+            }
         }
 
         return messages
@@ -137,7 +151,21 @@ internal class MessagesRepository(
         api.restoreFromTrash(body = globalKeys)
     }
 
+    /** eduVULCAN only: an inbox HTTP 409 is retried exactly once after [INBOX_CONFLICT_RETRY_DELAY_MS]. */
+    private suspend fun <T> retryInboxConflict(block: suspend () -> T): T {
+        if (!isEduVulcan) return block()
+        return try {
+            block()
+        } catch (e: VulcanClientError) {
+            if (e.httpCode != HTTP_CONFLICT) throw e
+            logger.debug("Inbox answered HTTP 409, retrying once")
+            delay(INBOX_CONFLICT_RETRY_DELAY_MS)
+            block()
+        }
+    }
+
     private suspend fun loginModule() {
+        if (isEduVulcan) return
         val site = UrlGenerator.Site.MESSAGES
         val startHtml = api.getModuleStart()
         val startDoc = Jsoup.parse(startHtml)
