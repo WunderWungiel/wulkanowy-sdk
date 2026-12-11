@@ -10,7 +10,9 @@ import io.github.wulkanowy.sdk.scrapper.Scrapper.LoginType.ADFSCards
 import io.github.wulkanowy.sdk.scrapper.Scrapper.LoginType.ADFSLight
 import io.github.wulkanowy.sdk.scrapper.Scrapper.LoginType.ADFSLightCufs
 import io.github.wulkanowy.sdk.scrapper.Scrapper.LoginType.ADFSLightScoped
+import io.github.wulkanowy.sdk.scrapper.Scrapper.LoginType.EDUVULCAN
 import io.github.wulkanowy.sdk.scrapper.Scrapper.LoginType.STANDARD
+import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanAutoLogin
 import io.github.wulkanowy.sdk.scrapper.exception.VulcanClientError
 import io.github.wulkanowy.sdk.scrapper.exception.VulcanServerError
 import io.github.wulkanowy.sdk.scrapper.getModuleHeadersFromDocument
@@ -68,6 +70,8 @@ internal class AutoLoginInterceptor(
     private val json: Json,
     private val headersByHost: MutableMap<String, ModuleHeaders?> = mutableMapOf(),
     private val loginLock: ReentrantLock = ReentrantLock(true),
+    /** Session handling of `EDUVULCAN` accounts; required for that login type, unused by the others. */
+    private val eduVulcanAutoLogin: EduVulcanAutoLogin? = null,
 ) : Interceptor {
 
     companion object {
@@ -76,6 +80,10 @@ internal class AutoLoginInterceptor(
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {
+        if (loginType == EDUVULCAN) {
+            return checkNotNull(eduVulcanAutoLogin) { "eduVULCAN session handling is not configured" }.intercept(chain)
+        }
+
         val uri = chain.request().url
         val url = uri.toString()
 

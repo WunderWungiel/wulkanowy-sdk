@@ -127,4 +127,31 @@ class EduVulcanParserTest {
     fun login_nullForUnrelatedPages() {
         assertNull(EduVulcanParser.detectLoginError(fixture("dostep-do-dziennika.html")))
     }
+
+    @Test
+    fun parseVParam_uczenApp() {
+        val v = EduVulcanParser.parseVParam(fixture("uczen-app.html"))!!
+        assertEquals(
+            "BlLx7siIVN14bgO644PQ3oMYTI4x7r1ufNOwXEgbBLhNmNG0OCZa3eMa7QvxYa30M57rguNRV7X3W2p8ALwMqJ7ThFH4LpWKp68KuOYuJ-dGmlUAcf8DbHXq6GgJbX_LP0zrGG9",
+            v.antiForgeryToken,
+        )
+        assertEquals("13c2f462c00d35aec5d463d4ffdd1c4b", v.appGuid)
+        assertEquals("VParam(***)", v.toString())
+    }
+
+    @Test
+    fun parseVParam_messagesApp() {
+        val v = EduVulcanParser.parseVParam(fixture("messages-app.html"))!!
+        assertEquals(
+            "DyBEhm4hEkVxDpUAE8UPVlB4Yr5Z4pAJmR4p6HxAiFgQIUvPzbXiUYSOMthOWTuuD8lVHl11ZRt3x6kNY8L61AVvzG3yfBlXi5D0-0JKhyUQXlnErBVVSs99C8EhKMy0xxguQr4",
+            v.antiForgeryToken,
+        )
+        assertEquals("3c794fb0a8bedfbaa130991da7243d72", v.appGuid)
+    }
+
+    @Test
+    fun parseVParam_nullWithoutVParam() {
+        assertNull(EduVulcanParser.parseVParam(fixture("login-page.html")))
+        assertNull(EduVulcanParser.parseVParam("<script>var VParam = { appGuid: 'x' };</script>"))
+    }
 }

@@ -5,9 +5,11 @@ import io.github.wulkanowy.sdk.scrapper.OkHttpClientBuilderFactory
 import io.github.wulkanowy.sdk.scrapper.Scrapper
 import io.github.wulkanowy.sdk.scrapper.TLSSocketFactory
 import io.github.wulkanowy.sdk.scrapper.adapter.ObjectSerializer
+import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanAutoLogin
 import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanHttpErrorInterceptor
 import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanLoginHelper
 import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanLoginService
+import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanSession
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
 import io.github.wulkanowy.sdk.scrapper.interceptor.AutoLoginInterceptor
 import io.github.wulkanowy.sdk.scrapper.interceptor.ErrorInterceptor
@@ -61,7 +63,11 @@ internal class ServiceManager(
     userAgentTemplate: String,
     loginLock: ReentrantLock,
     headersByHost: MutableMap<String, ModuleHeaders?>,
+    /** Per-`Scrapper` eduVULCAN session state (re-login mutex, generations, `VParam`s); outlives this manager. */
+    val eduVulcanSession: EduVulcanSession = EduVulcanSession(),
 ) {
+
+    private val isEduVulcan = loginType == Scrapper.LoginType.EDUVULCAN
 
     val urlGenerator by lazy {
         UrlGenerator(
@@ -70,7 +76,7 @@ internal class ServiceManager(
             domainSuffix = domainSuffix,
             symbol = symbol,
             schoolId = schoolId,
-            isEduVulcan = loginType == Scrapper.LoginType.EDUVULCAN,
+            isEduVulcan = isEduVulcan,
         )
     }
 
@@ -79,7 +85,10 @@ internal class ServiceManager(
         EduVulcanLoginHelper(
             service = getEduVulcanLoginService(),
             client = eduVulcanClient,
-            beforeLogin = cookieJarCabinet::beforeUserLogIn,
+            beforeLogin = {
+                cookieJarCabinet.beforeUserLogIn()
+                eduVulcanSession.forgetVParams()
+            },
         )
     }
 
@@ -138,7 +147,9 @@ internal class ServiceManager(
     }
 
     private val interceptors: MutableList<Pair<Interceptor, Boolean>> = mutableListOf(
-        HttpLoggingInterceptor().setLevel(logLevel) to true,
+        HttpLoggingInterceptor().setLevel(logLevel).apply {
+            if (isEduVulcan) listOf("Cookie", "Set-Cookie", "X-V-RequestVerificationToken", "X-V-AppGuid").forEach(::redactHeader)
+        } to true,
         AutoLoginInterceptor(
             loginType = loginType,
             cookieJarCabinet = cookieJarCabinet,
@@ -148,6 +159,15 @@ internal class ServiceManager(
             fetchModuleCookies = { site -> loginHelper.loginModule(site) },
             headersByHost = headersByHost,
             loginLock = loginLock,
+            eduVulcanAutoLogin = if (isEduVulcan) {
+                EduVulcanAutoLogin(
+                    session = eduVulcanSession,
+                    login = { eduVulcanLoginHelper.login(email, password) },
+                    openSession = { eduVulcanLoginHelper.openSession(it) },
+                )
+            } else {
+                null
+            },
         ) to false,
         ErrorInterceptor(cookieJarCabinet) to false,
         UserAgentInterceptor(androidVersion, buildTag, userAgentTemplate) to false,
@@ -291,6 +311,11 @@ internal class ServiceManager(
         .writeTimeout(TIMEOUT_IN_SECONDS, SECONDS)
         .readTimeout(TIMEOUT_IN_SECONDS, SECONDS)
         .applyCustomTls()
+        .apply {
+            // eduVULCAN: redirects (session expiry → Account/Login → STS → portal) are never followed by these clients;
+            // EduVulcanAutoLogin detects them and re-opens the session through the allowlisted login client.
+            if (isEduVulcan) followRedirects(false).followSslRedirects(false)
+        }
         .cookieJar(
             when {
                 separateJar -> JavaNetCookieJar(cookieJarCabinet.alternativeCookieManager)

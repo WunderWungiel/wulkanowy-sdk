@@ -61,4 +61,17 @@ internal object EduVulcanParser {
         }
         return null
     }
+
+    private val vParamBlockRegex = Regex("""var\s+VParam\s*=\s*\{(.*?)\}\s*;""", RegexOption.DOT_MATCHES_ALL)
+
+    private fun vParamValue(block: String, name: String): String? =
+        Regex("""(?:^|[\s,{])$name\s*:\s*'([^']*)'""").find(block)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+
+    /** `antiForgeryToken` and `appGuid` from the inline `var VParam = {…}` of an `/App` page, or null when either is missing. */
+    fun parseVParam(html: String): VParam? {
+        val block = vParamBlockRegex.find(html)?.groupValues?.get(1) ?: return null
+        val token = vParamValue(block, "antiForgeryToken") ?: return null
+        val appGuid = vParamValue(block, "appGuid") ?: return null
+        return VParam(antiForgeryToken = token, appGuid = appGuid)
+    }
 }

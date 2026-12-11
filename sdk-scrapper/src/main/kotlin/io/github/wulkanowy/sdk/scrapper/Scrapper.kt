@@ -5,6 +5,7 @@ import io.github.wulkanowy.sdk.scrapper.attendance.Attendance
 import io.github.wulkanowy.sdk.scrapper.attendance.AttendanceSummary
 import io.github.wulkanowy.sdk.scrapper.attendance.Subject
 import io.github.wulkanowy.sdk.scrapper.conferences.Conference
+import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanSession
 import io.github.wulkanowy.sdk.scrapper.exams.Exam
 import io.github.wulkanowy.sdk.scrapper.exception.FeatureUnavailableException
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
@@ -267,6 +268,7 @@ class Scrapper {
 
     private val headersByHost: MutableMap<String, ModuleHeaders?> = mutableMapOf()
     private val loginLock = ReentrantLock(true)
+    private val eduVulcanSession = EduVulcanSession()
 
     private val serviceManager by resettableLazy(changeManager) {
         ServiceManager(
@@ -291,6 +293,7 @@ class Scrapper {
             userAgentTemplate = userAgentTemplate,
             loginLock = loginLock,
             headersByHost = headersByHost,
+            eduVulcanSession = eduVulcanSession,
         ).apply {
             appInterceptors.forEach { (interceptor, isNetwork) ->
                 setInterceptor(interceptor, isNetwork)
