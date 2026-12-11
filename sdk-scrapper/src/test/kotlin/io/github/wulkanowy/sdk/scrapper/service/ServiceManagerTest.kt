@@ -8,6 +8,7 @@ import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
 import io.github.wulkanowy.sdk.scrapper.exception.ServiceUnavailableException
 import io.github.wulkanowy.sdk.scrapper.interceptor.ErrorInterceptorTest
 import io.github.wulkanowy.sdk.scrapper.login.LoginTest
+import io.github.wulkanowy.sdk.scrapper.login.UrlGenerator
 import io.github.wulkanowy.sdk.scrapper.notes.NotesTest
 import kotlinx.coroutines.runBlocking
 import okhttp3.logging.HttpLoggingInterceptor
@@ -164,5 +165,37 @@ class ServiceManagerTest : BaseLocalTest() {
 
         assertEquals("503: Server Error", exception.message)
         assertEquals(ServiceUnavailableException::class.java, exception::class.java)
+    }
+
+    @Test
+    fun eduVulcan_urlSchemeAndLoginHelper() {
+        val manager = ServiceManager(
+            okHttpClientBuilderFactory = OkHttpClientBuilderFactory(),
+            cookieJarCabinet = CookieJarCabinet(),
+            logLevel = HttpLoggingInterceptor.Level.BODY,
+            loginType = Scrapper.LoginType.EDUVULCAN,
+            schema = "https",
+            host = "eduvulcan.pl",
+            domainSuffix = "",
+            symbol = "warszawa",
+            email = "jan@example.com",
+            password = "secret",
+            schoolId = "",
+            studentId = 0,
+            diaryId = 0,
+            kindergartenDiaryId = 0,
+            schoolYear = 0,
+            emptyCookieJarIntercept = false,
+            androidVersion = "",
+            buildTag = "",
+            userAgentTemplate = "",
+            loginLock = ReentrantLock(true),
+            headersByHost = mutableMapOf(),
+        )
+
+        assertEquals("https://uczen.eduvulcan.pl/warszawa/", manager.urlGenerator.generate(UrlGenerator.Site.STUDENT_PLUS))
+        assertEquals("https://wiadomosci.eduvulcan.pl/warszawa/", manager.urlGenerator.generate(UrlGenerator.Site.MESSAGES))
+        // the helper's init block rejects a client that follows redirects
+        assertTrue(runCatching { manager.eduVulcanLoginHelper }.isSuccess)
     }
 }

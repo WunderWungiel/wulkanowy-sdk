@@ -138,6 +138,7 @@ public final class io/github/wulkanowy/sdk/scrapper/Scrapper$LoginType : java/la
 	public static final field ADFSLightCufs Lio/github/wulkanowy/sdk/scrapper/Scrapper$LoginType;
 	public static final field ADFSLightScoped Lio/github/wulkanowy/sdk/scrapper/Scrapper$LoginType;
 	public static final field AUTO Lio/github/wulkanowy/sdk/scrapper/Scrapper$LoginType;
+	public static final field EDUVULCAN Lio/github/wulkanowy/sdk/scrapper/Scrapper$LoginType;
 	public static final field STANDARD Lio/github/wulkanowy/sdk/scrapper/Scrapper$LoginType;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/wulkanowy/sdk/scrapper/Scrapper$LoginType;
@@ -343,6 +344,20 @@ public final class io/github/wulkanowy/sdk/scrapper/conferences/Conference$Compa
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class io/github/wulkanowy/sdk/scrapper/eduvulcan/EduVulcanDiary {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lio/github/wulkanowy/sdk/scrapper/eduvulcan/EduVulcanDiary;
+	public static synthetic fun copy$default (Lio/github/wulkanowy/sdk/scrapper/eduvulcan/EduVulcanDiary;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/github/wulkanowy/sdk/scrapper/eduvulcan/EduVulcanDiary;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDomain ()Ljava/lang/String;
+	public final fun getStartUrl ()Ljava/lang/String;
+	public final fun getSymbol ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/github/wulkanowy/sdk/scrapper/exams/Exam {
 	public static final field Companion Lio/github/wulkanowy/sdk/scrapper/exams/Exam$Companion;
 	public field date Ljava/time/LocalDateTime;
@@ -395,12 +410,18 @@ public final class io/github/wulkanowy/sdk/scrapper/exception/AuthorizationRequi
 	public fun <init> (Ljava/lang/String;)V
 }
 
+public final class io/github/wulkanowy/sdk/scrapper/exception/CaptchaSolveException : io/github/wulkanowy/sdk/scrapper/exception/ScrapperException {
+}
+
 public final class io/github/wulkanowy/sdk/scrapper/exception/CloudflareVerificationException : java/io/IOException {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun getOriginalUrl ()Ljava/lang/String;
 }
 
 public final class io/github/wulkanowy/sdk/scrapper/exception/ConnectionBlockedException : io/github/wulkanowy/sdk/scrapper/exception/VulcanException {
+}
+
+public final class io/github/wulkanowy/sdk/scrapper/exception/ConsentRequiredException : io/github/wulkanowy/sdk/scrapper/exception/ScrapperException {
 }
 
 public final class io/github/wulkanowy/sdk/scrapper/exception/FeatureDisabledException : io/github/wulkanowy/sdk/scrapper/exception/VulcanException {
@@ -446,6 +467,9 @@ public final class io/github/wulkanowy/sdk/scrapper/exception/StudentGraduateExc
 
 public final class io/github/wulkanowy/sdk/scrapper/exception/TemporarilyDisabledException : io/github/wulkanowy/sdk/scrapper/exception/VulcanException {
 	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class io/github/wulkanowy/sdk/scrapper/exception/TwoFactorRequiredException : io/github/wulkanowy/sdk/scrapper/exception/ScrapperException {
 }
 
 public final class io/github/wulkanowy/sdk/scrapper/exception/VulcanClientError : io/github/wulkanowy/sdk/scrapper/exception/VulcanException {

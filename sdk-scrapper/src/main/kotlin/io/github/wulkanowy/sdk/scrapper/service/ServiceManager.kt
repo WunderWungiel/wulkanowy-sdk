@@ -5,6 +5,8 @@ import io.github.wulkanowy.sdk.scrapper.OkHttpClientBuilderFactory
 import io.github.wulkanowy.sdk.scrapper.Scrapper
 import io.github.wulkanowy.sdk.scrapper.TLSSocketFactory
 import io.github.wulkanowy.sdk.scrapper.adapter.ObjectSerializer
+import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanLoginHelper
+import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanLoginService
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
 import io.github.wulkanowy.sdk.scrapper.interceptor.AutoLoginInterceptor
 import io.github.wulkanowy.sdk.scrapper.interceptor.ErrorInterceptor
@@ -67,7 +69,40 @@ internal class ServiceManager(
             domainSuffix = domainSuffix,
             symbol = symbol,
             schoolId = schoolId,
+            isEduVulcan = loginType == Scrapper.LoginType.EDUVULCAN,
         )
+    }
+
+    /** Shares the user cookie jar, so `uczen.*` / `wiadomosci.*` requests carry the SSO cookies it collects. */
+    val eduVulcanLoginHelper by lazy {
+        EduVulcanLoginHelper(
+            service = getEduVulcanLoginService(),
+            client = eduVulcanClient,
+            beforeLogin = cookieJarCabinet::beforeUserLogIn,
+        )
+    }
+
+    /**
+     * Client for the eduVULCAN login and SSO chain: never follows redirects (the helper follows them against its
+     * allowlist) and carries no logging or app-provided interceptors (Chucker), because its requests and responses
+     * contain credentials, captcha answers, WS-Fed tokens and session cookies.
+     */
+    private val eduVulcanClient: OkHttpClient by lazy {
+        okHttpClientBuilderFactory.create()
+            .connectTimeout(TIMEOUT_IN_SECONDS, SECONDS)
+            .callTimeout(TIMEOUT_IN_SECONDS, SECONDS)
+            .writeTimeout(TIMEOUT_IN_SECONDS, SECONDS)
+            .readTimeout(TIMEOUT_IN_SECONDS, SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .applyCustomTls()
+            .cookieJar(JavaNetCookieJar(cookieJarCabinet.userCookieManager))
+            .apply {
+                interceptors.map { it.first }
+                    .filter { it is UserAgentInterceptor || it is HttpErrorInterceptor }
+                    .forEach { addInterceptor(it) }
+            }
+            .build()
     }
 
     private val loginHelper by lazy {
@@ -129,6 +164,7 @@ internal class ServiceManager(
 
     companion object {
         private const val TIMEOUT_IN_SECONDS = 30L
+        private const val EDUVULCAN_PORTAL_URL = "https://eduvulcan.pl/"
     }
 
     fun setInterceptor(interceptor: Interceptor, network: Boolean = false) {
@@ -148,6 +184,17 @@ internal class ServiceManager(
         if (email.isBlank()) throw ScrapperException("Email is not set")
         if (password.isBlank()) throw ScrapperException("Password is not set")
         return getRetrofit(getClientBuilder(loginIntercept = false), urlGenerator.generate(UrlGenerator.Site.LOGIN), false).create()
+    }
+
+    fun getEduVulcanLoginService(): EduVulcanLoginService {
+        if (email.isBlank() || password.isBlank()) throw ScrapperException("Email or password is not set")
+        return Retrofit.Builder()
+            .baseUrl(EDUVULCAN_PORTAL_URL)
+            .client(eduVulcanClient)
+            .addConverterFactory(ScalarsConverterFactory.create())
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create()
     }
 
     fun getAccountService(): AccountService {
@@ -241,15 +288,7 @@ internal class ServiceManager(
         .callTimeout(TIMEOUT_IN_SECONDS, SECONDS)
         .writeTimeout(TIMEOUT_IN_SECONDS, SECONDS)
         .readTimeout(TIMEOUT_IN_SECONDS, SECONDS)
-        .apply {
-            when (host) {
-                "edu.gdansk.pl",
-                "edu.lublin.eu",
-                "eduportal.koszalin.pl",
-                "vulcan.net.pl",
-                -> sslSocketFactory(TLSSocketFactory(), trustManager)
-            }
-        }
+        .applyCustomTls()
         .cookieJar(
             when {
                 separateJar -> JavaNetCookieJar(cookieJarCabinet.alternativeCookieManager)
@@ -269,4 +308,14 @@ internal class ServiceManager(
                 }
             }
         }
+
+    private fun OkHttpClient.Builder.applyCustomTls() = apply {
+        when (host) {
+            "edu.gdansk.pl",
+            "edu.lublin.eu",
+            "eduportal.koszalin.pl",
+            "vulcan.net.pl",
+            -> sslSocketFactory(TLSSocketFactory(), trustManager)
+        }
+    }
 }

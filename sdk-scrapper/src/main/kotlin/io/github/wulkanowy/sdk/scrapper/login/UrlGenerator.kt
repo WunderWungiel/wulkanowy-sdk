@@ -14,9 +14,12 @@ internal class UrlGenerator(
     private val domainSuffix: String,
     var symbol: String,
     var schoolId: String,
+    /** eduVULCAN scheme: `{schema}://uczen.{host}/{symbol}/` and `{schema}://wiadomosci.{host}/{symbol}/`; other sites are unavailable. */
+    val isEduVulcan: Boolean = false,
 ) {
 
-    constructor(url: URL, domainSuffix: String, symbol: String, schoolId: String) : this(url.protocol, url.host, domainSuffix, symbol, schoolId)
+    constructor(url: URL, domainSuffix: String, symbol: String, schoolId: String, isEduVulcan: Boolean = false) :
+        this(url.protocol, url.host, domainSuffix, symbol, schoolId, isEduVulcan)
 
     enum class Site {
         BASE,
@@ -37,18 +40,29 @@ internal class UrlGenerator(
 
     fun generate(type: Site): String {
         if (type == BASE) return "$schema://$host"
+        if (isEduVulcan) return "${generateBase(type)}$symbol/"
         return "${generateBase(type).removeSuffix("/")}/$symbol/${if (type.isStudent) "$schoolId/" else ""}"
     }
 
     fun generateBase(type: Site): String {
+        if (isEduVulcan) return "$schema://${getEduVulcanSubDomain(type)}.$host/"
         return "$schema://${getSubDomain(type)}$domainSuffix.$host/"
     }
 
     fun createReferer(type: Site): String {
+        if (isEduVulcan) return ""
         return when (type) {
             LOGIN -> "$schema://cufs$domainSuffix.$host/"
             STUDENT -> "$schema://uonetplus$domainSuffix.$host/"
             else -> ""
+        }
+    }
+
+    private fun getEduVulcanSubDomain(type: Site): String {
+        return when (type) {
+            STUDENT_PLUS -> "uczen"
+            MESSAGES -> "wiadomosci"
+            else -> error("Site $type is not available on eduVULCAN")
         }
     }
 

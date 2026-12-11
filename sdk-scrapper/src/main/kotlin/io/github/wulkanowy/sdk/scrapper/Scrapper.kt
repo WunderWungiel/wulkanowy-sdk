@@ -65,6 +65,9 @@ class Scrapper {
         ADFSLight,
         ADFSLightScoped,
         ADFSLightCufs,
+
+        /** eduVULCAN portal login (`eduvulcan.pl`), diaries on `uczen.{domain}/{city}`. */
+        EDUVULCAN,
     }
 
     private val changeManager = resettableManager()
