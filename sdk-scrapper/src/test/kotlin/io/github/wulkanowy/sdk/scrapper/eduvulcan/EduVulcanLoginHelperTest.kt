@@ -2,8 +2,11 @@ package io.github.wulkanowy.sdk.scrapper.eduvulcan
 
 import io.github.wulkanowy.sdk.scrapper.BaseLocalTest
 import io.github.wulkanowy.sdk.scrapper.exception.ConsentRequiredException
+import io.github.wulkanowy.sdk.scrapper.exception.NoDiaryAccessException
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
+import io.github.wulkanowy.sdk.scrapper.exception.ServiceUnavailableException
 import io.github.wulkanowy.sdk.scrapper.exception.TwoFactorRequiredException
+import io.github.wulkanowy.sdk.scrapper.exception.VulcanClientError
 import io.github.wulkanowy.sdk.scrapper.login.BadCredentialsException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -16,6 +19,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -54,6 +58,7 @@ class EduVulcanLoginHelperTest : BaseLocalTest() {
             .followRedirects(false)
             .followSslRedirects(false)
             .cookieJar(JavaNetCookieJar(CookieManager(null, CookiePolicy.ACCEPT_ALL)))
+            .addInterceptor(EduVulcanHttpErrorInterceptor())
             .addInterceptor(RouteToMockServer(server))
             .build()
     }
@@ -170,6 +175,42 @@ class EduVulcanLoginHelperTest : BaseLocalTest() {
     }
 
     @Test
+    fun login_httpError_messageHasNoBody() = runTest {
+        val body = fixture("login-page.html")
+        val token = EduVulcanParser.parseLoginForm(body).requestVerificationToken
+        assertTrue(token.isNotBlank())
+        server.enqueue(MockResponse().setResponseCode(400).setBody(body))
+
+        val e = runCatching { helper().login("jan@example.com", "secret") }.exceptionOrNull()
+
+        assertTrue("$e", e is VulcanClientError)
+        assertEquals("HTTP 400", e!!.message)
+        assertFalse(e.message!!.contains(token))
+    }
+
+    @Test
+    fun login_httpErrorOnCredentialsPost_messageHasNoBody() = runTest {
+        server.enqueueFixture("login-page.html")
+        server.enqueueFixture("query-user-info-nocaptcha.json")
+        server.enqueue(MockResponse().setResponseCode(402).setBody(fixture("login-bad-password.html")))
+
+        val e = runCatching { helper().login("jan@example.com", "secret") }.exceptionOrNull()
+
+        assertTrue("$e", e is VulcanClientError)
+        assertEquals("HTTP 402", e!!.message)
+    }
+
+    @Test
+    fun openSession_serverError_messageHasNoBody() = runTest {
+        server.enqueue(MockResponse().setResponseCode(500).setBody("<html>secret-session-data</html>"))
+
+        val e = runCatching { helper().openSession(START_URL) }.exceptionOrNull()
+
+        assertTrue("$e", e is ServiceUnavailableException)
+        assertEquals("HTTP 500", e!!.message)
+    }
+
+    @Test
     fun login_twoFactor_throws() = runTest {
         server.enqueueFixture("login-page.html")
         server.enqueueFixture("query-user-info-nocaptcha.json")
@@ -217,14 +258,14 @@ class EduVulcanLoginHelperTest : BaseLocalTest() {
     }
 
     @Test
-    fun login_noDiaries_throws() = runTest {
+    fun login_noDiaries_throwsNoDiaryAccess() = runTest {
         enqueueLoginUntilDiaryAccess("login-page.html", "query-user-info-nocaptcha.json")
         server.enqueueRedirect("https://evil.example/")
         server.enqueueRedirect("http://uczen.eduvulcan.pl/warszawa/Start")
 
         val e = runCatching { helper().login("jan@example.com", "secret") }.exceptionOrNull()
 
-        assertTrue("$e", e is BadCredentialsException)
+        assertTrue("$e", e is NoDiaryAccessException)
         assertEquals(6, server.requestCount)
     }
 

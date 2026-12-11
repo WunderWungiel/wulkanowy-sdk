@@ -5,6 +5,7 @@ import io.github.wulkanowy.sdk.scrapper.OkHttpClientBuilderFactory
 import io.github.wulkanowy.sdk.scrapper.Scrapper
 import io.github.wulkanowy.sdk.scrapper.TLSSocketFactory
 import io.github.wulkanowy.sdk.scrapper.adapter.ObjectSerializer
+import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanHttpErrorInterceptor
 import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanLoginHelper
 import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanLoginService
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
@@ -84,10 +85,10 @@ internal class ServiceManager(
 
     /**
      * Client for the eduVULCAN login and SSO chain: never follows redirects (the helper follows them against its
-     * allowlist) and carries no logging or app-provided interceptors (Chucker), because its requests and responses
+     * allowlist) and carries no logging or app-provided interceptors (Chucker) and maps HTTP errors without response bodies, because its requests and responses
      * contain credentials, captcha answers, WS-Fed tokens and session cookies.
      */
-    private val eduVulcanClient: OkHttpClient by lazy {
+    internal val eduVulcanClient: OkHttpClient by lazy {
         okHttpClientBuilderFactory.create()
             .connectTimeout(TIMEOUT_IN_SECONDS, SECONDS)
             .callTimeout(TIMEOUT_IN_SECONDS, SECONDS)
@@ -99,9 +100,10 @@ internal class ServiceManager(
             .cookieJar(JavaNetCookieJar(cookieJarCabinet.userCookieManager))
             .apply {
                 interceptors.map { it.first }
-                    .filter { it is UserAgentInterceptor || it is HttpErrorInterceptor }
+                    .filter { it is UserAgentInterceptor }
                     .forEach { addInterceptor(it) }
             }
+            .addInterceptor(EduVulcanHttpErrorInterceptor())
             .build()
     }
 

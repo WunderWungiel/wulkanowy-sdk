@@ -2,6 +2,7 @@ package io.github.wulkanowy.sdk.scrapper.eduvulcan
 
 import io.github.wulkanowy.sdk.scrapper.exception.CaptchaSolveException
 import io.github.wulkanowy.sdk.scrapper.exception.ConsentRequiredException
+import io.github.wulkanowy.sdk.scrapper.exception.NoDiaryAccessException
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
 import io.github.wulkanowy.sdk.scrapper.exception.TwoFactorRequiredException
 import io.github.wulkanowy.sdk.scrapper.login.BadCredentialsException
@@ -93,7 +94,8 @@ internal class EduVulcanLoginHelper(
             .mapNotNull { resolveDiary(it) }
             .distinct()
         if (diaries.isEmpty()) {
-            throw EduVulcanParser.detectLoginError(html) ?: BadCredentialsException("No diary is available on this eduVULCAN account")
+            // The password was already accepted; detectLoginError only applies to the POST /logowanie page.
+            throw NoDiaryAccessException("No diary is available on this eduVULCAN account")
         }
         return diaries
     }

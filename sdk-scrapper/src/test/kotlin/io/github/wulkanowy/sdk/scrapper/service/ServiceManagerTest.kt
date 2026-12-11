@@ -4,9 +4,12 @@ import io.github.wulkanowy.sdk.scrapper.BaseLocalTest
 import io.github.wulkanowy.sdk.scrapper.CookieJarCabinet
 import io.github.wulkanowy.sdk.scrapper.OkHttpClientBuilderFactory
 import io.github.wulkanowy.sdk.scrapper.Scrapper
+import io.github.wulkanowy.sdk.scrapper.eduvulcan.EduVulcanHttpErrorInterceptor
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
 import io.github.wulkanowy.sdk.scrapper.exception.ServiceUnavailableException
+import io.github.wulkanowy.sdk.scrapper.interceptor.ErrorInterceptor
 import io.github.wulkanowy.sdk.scrapper.interceptor.ErrorInterceptorTest
+import io.github.wulkanowy.sdk.scrapper.interceptor.HttpErrorInterceptor
 import io.github.wulkanowy.sdk.scrapper.login.LoginTest
 import io.github.wulkanowy.sdk.scrapper.login.UrlGenerator
 import io.github.wulkanowy.sdk.scrapper.notes.NotesTest
@@ -14,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.logging.HttpLoggingInterceptor
 import okhttp3.mockwebserver.MockResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.URL
@@ -197,5 +201,8 @@ class ServiceManagerTest : BaseLocalTest() {
         assertEquals("https://wiadomosci.eduvulcan.pl/warszawa/", manager.urlGenerator.generate(UrlGenerator.Site.MESSAGES))
         // the helper's init block rejects a client that follows redirects
         assertTrue(runCatching { manager.eduVulcanLoginHelper }.isSuccess)
+        val loginInterceptors = manager.eduVulcanClient.interceptors + manager.eduVulcanClient.networkInterceptors
+        assertTrue(loginInterceptors.any { it is EduVulcanHttpErrorInterceptor })
+        assertFalse(loginInterceptors.any { it is HttpErrorInterceptor || it is HttpLoggingInterceptor || it is ErrorInterceptor })
     }
 }

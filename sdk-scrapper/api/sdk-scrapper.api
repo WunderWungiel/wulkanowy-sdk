@@ -450,6 +450,10 @@ public final class io/github/wulkanowy/sdk/scrapper/exception/NoAccountFoundExce
 	public fun <init> (Ljava/lang/String;)V
 }
 
+public final class io/github/wulkanowy/sdk/scrapper/exception/NoDiaryAccessException : io/github/wulkanowy/sdk/scrapper/exception/ScrapperException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
 public class io/github/wulkanowy/sdk/scrapper/exception/PasswordResetErrorException : io/github/wulkanowy/sdk/scrapper/exception/ScrapperException {
 	public fun <init> (Ljava/lang/String;)V
 }
