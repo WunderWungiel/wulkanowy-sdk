@@ -7,7 +7,7 @@ import io.github.wulkanowy.sdk.hebe.models.GradeSummary
 import io.github.wulkanowy.sdk.hebe.register.RegisterDevice
 import io.github.wulkanowy.sdk.hebe.register.StudentInfo
 import io.github.wulkanowy.sdk.hebe.repository.RepositoryManager
-import io.github.wulkanowy.signer.hebe.generateKeyPair
+import io.github.wulkanowy.sdk.hebe.signing.HebeSigner
 import okhttp3.Interceptor
 import okhttp3.logging.HttpLoggingInterceptor
 import java.time.LocalDate
@@ -87,7 +87,7 @@ class Hebe {
     }
 
     suspend fun register(token: String, pin: String, symbol: String, firebaseToken: String? = null): RegisterDevice {
-        val (publicPem, privatePem, publicHash) = generateKeyPair()
+        val (publicPem, privatePem, publicHash) = HebeSigner.generateKeyPair()
 
         this.keyId = publicHash
         this.privatePem = privatePem

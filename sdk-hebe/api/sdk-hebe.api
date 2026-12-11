@@ -1162,3 +1162,27 @@ public final class io/github/wulkanowy/sdk/hebe/register/StudentInfo$Unit$Compan
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class io/github/wulkanowy/sdk/hebe/signing/HebeKeyPair {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/github/wulkanowy/sdk/hebe/signing/HebeKeyPair;
+	public static synthetic fun copy$default (Lio/github/wulkanowy/sdk/hebe/signing/HebeKeyPair;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/github/wulkanowy/sdk/hebe/signing/HebeKeyPair;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPrivatePem ()Ljava/lang/String;
+	public final fun getPublicPem ()Ljava/lang/String;
+	public final fun getThumbprint ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/wulkanowy/sdk/hebe/signing/HebeSigner {
+	public static final field INSTANCE Lio/github/wulkanowy/sdk/hebe/signing/HebeSigner;
+	public final fun canonicalUrl (Ljava/lang/String;)Ljava/lang/String;
+	public final fun digest (Ljava/lang/String;)Ljava/lang/String;
+	public final fun generateKeyPair ()Lio/github/wulkanowy/sdk/hebe/signing/HebeKeyPair;
+	public final fun signatureHeaders (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/ZonedDateTime;)Ljava/util/Map;
+	public final fun thumbprint ([B)Ljava/lang/String;
+}
+
