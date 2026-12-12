@@ -1,5 +1,6 @@
 package io.github.wulkanowy.sdk.scrapper.eduvulcan
 
+import io.github.wulkanowy.sdk.scrapper.exception.AdditionalVerificationRequiredException
 import io.github.wulkanowy.sdk.scrapper.exception.CaptchaSolveException
 import io.github.wulkanowy.sdk.scrapper.exception.ConsentRequiredException
 import io.github.wulkanowy.sdk.scrapper.exception.NoDiaryAccessException
@@ -7,6 +8,7 @@ import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
 import io.github.wulkanowy.sdk.scrapper.exception.TwoFactorRequiredException
 import io.github.wulkanowy.sdk.scrapper.login.BadCredentialsException
 import io.github.wulkanowy.sdk.scrapper.login.PasswordChangeRequiredException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
@@ -73,6 +75,8 @@ internal class EduVulcanLoginHelper(
                 ?: throw ScrapperException("eduVULCAN login redirect has no valid Location")
             redirectError(location)?.let { throw it }
             if (policy.isPortalLogin(location)) throw BadCredentialsException("eduVULCAN returned to the login page")
+            // Anything but the requested ReturnUrl is a step we do not know (e.g. a passkey prompt): the user must finish it.
+            if (!isDiaryAccess(location)) throw additionalVerification(location)
         } else {
             // Only a non-3xx answer to POST /logowanie may be passed to detectLoginError (see its contract).
             val html = response.body() ?: response.errorBody()?.string().orEmpty()
@@ -87,13 +91,29 @@ internal class EduVulcanLoginHelper(
         if (access.code() in 300..399) {
             val location = access.headers()["Location"]?.let { DIARY_ACCESS_URL.toHttpUrl().resolve(it) }
             location?.let(::redirectError)?.let { throw it }
+            if (location != null && location.host == EduVulcanUrlPolicy.PORTAL_HOST && !policy.isPortalLogin(location)) {
+                throw additionalVerification(location)
+            }
             throw ScrapperException("eduVULCAN diary access page redirected to ${location?.describe() ?: "an invalid location"}")
         }
         val html = access.body().orEmpty()
+        var firstError: Throwable? = null
         val diaries = EduVulcanParser.parseDiaryAccessLinks(html, DIARY_ACCESS_URL)
-            .mapNotNull { resolveDiary(it) }
+            .mapNotNull { link ->
+                // One broken link must not hide the other children's diaries.
+                try {
+                    resolveDiary(link)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (firstError == null) firstError = e
+                    null
+                }
+            }
             .distinct()
         if (diaries.isEmpty()) {
+            // Every link failed with an error (e.g. a server outage): report it rather than a definite "no diary".
+            firstError?.let { throw it }
             // The password was already accepted; detectLoginError only applies to the POST /logowanie page.
             throw NoDiaryAccessException("No diary is available on this eduVULCAN account")
         }
@@ -173,6 +193,12 @@ internal class EduVulcanLoginHelper(
             else -> null
         }
     }
+
+    private fun isDiaryAccess(location: HttpUrl) =
+        location.host == EduVulcanUrlPolicy.PORTAL_HOST && location.encodedPath.trimEnd('/').equals(RETURN_URL.trimEnd('/'), ignoreCase = true)
+
+    private fun additionalVerification(location: HttpUrl) =
+        AdditionalVerificationRequiredException("eduVULCAN requires an additional sign-in step at ${location.describe()}")
 
     /** Scheme, host and path only: queries may carry tokens and are never put into messages. */
     private fun HttpUrl.describe() = "$scheme://$host$encodedPath"

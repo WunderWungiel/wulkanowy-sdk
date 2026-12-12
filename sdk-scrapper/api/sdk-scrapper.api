@@ -408,6 +408,9 @@ public final class io/github/wulkanowy/sdk/scrapper/exception/AccountInactiveExc
 	public fun <init> (Ljava/lang/String;)V
 }
 
+public final class io/github/wulkanowy/sdk/scrapper/exception/AdditionalVerificationRequiredException : io/github/wulkanowy/sdk/scrapper/exception/ScrapperException {
+}
+
 public final class io/github/wulkanowy/sdk/scrapper/exception/AuthorizationRequiredException : io/github/wulkanowy/sdk/scrapper/exception/VulcanException {
 	public fun <init> (Ljava/lang/String;)V
 }

@@ -42,7 +42,8 @@ internal object EduVulcanParser {
     }
 
     fun detectLoginError(html: String): Throwable? {
-        val doc = Jsoup.parse(html)
+        // Parsed against the login URL, so relative form actions become absolute eduvulcan.pl URLs.
+        val doc = Jsoup.parse(html, EduVulcanLoginHelper.LOGIN_URL)
         if (doc.selectFirst("form#formTwoFactor, form[action*=weryfikacja]") != null) {
             return TwoFactorRequiredException("Two-factor authentication is required")
         }
@@ -50,7 +51,7 @@ internal object EduVulcanParser {
             return ConsentRequiredException("Account consents must be accepted on the eduVULCAN website")
         }
         doc.selectFirst("form#formChangePassword, form[action*=zmianaHasla]")?.let {
-            return PasswordChangeRequiredException("Password change is required", it.attr("action"))
+            return PasswordChangeRequiredException("Password change is required", it.absUrl("action").substringBefore('?'))
         }
         val message = doc.select(".message-snackbar-error .message-snackbar-content, #localMessage, #localMessage2")
             .map { it.text().trim() }

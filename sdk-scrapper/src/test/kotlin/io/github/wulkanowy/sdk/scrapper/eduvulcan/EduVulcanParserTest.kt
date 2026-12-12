@@ -115,7 +115,17 @@ class EduVulcanParserTest {
     fun login_detectsPasswordChange() {
         val e = EduVulcanParser.detectLoginError(fixture("login-password-change.html"))
         assertTrue(e is PasswordChangeRequiredException)
-        assertEquals("/konto/zmianaHasla", (e as PasswordChangeRequiredException).redirectUrl)
+        // Relative form actions are resolved against the login page, so the app can recognise and open them.
+        assertEquals("https://eduvulcan.pl/konto/zmianaHasla", (e as PasswordChangeRequiredException).redirectUrl)
+    }
+
+    @Test
+    fun login_passwordChangeUrl_isAbsoluteWithoutQuery() {
+        val e = EduVulcanParser.detectLoginError("""<form id="formChangePassword" action="zmianaHasla?token=abc"></form>""")
+        assertEquals("https://eduvulcan.pl/zmianaHasla", (e as PasswordChangeRequiredException).redirectUrl)
+
+        val absolute = EduVulcanParser.detectLoginError("""<form action="https://eduvulcan.pl/konto/zmianaHasla"></form>""")
+        assertEquals("https://eduvulcan.pl/konto/zmianaHasla", (absolute as PasswordChangeRequiredException).redirectUrl)
     }
 
     @Test

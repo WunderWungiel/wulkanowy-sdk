@@ -1,6 +1,7 @@
 package io.github.wulkanowy.sdk.scrapper.eduvulcan
 
 import io.github.wulkanowy.sdk.scrapper.BaseLocalTest
+import io.github.wulkanowy.sdk.scrapper.exception.AdditionalVerificationRequiredException
 import io.github.wulkanowy.sdk.scrapper.exception.ConsentRequiredException
 import io.github.wulkanowy.sdk.scrapper.exception.NoDiaryAccessException
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
@@ -42,6 +43,7 @@ class EduVulcanLoginHelperTest : BaseLocalTest() {
     private companion object {
         const val ORIGINAL_URL = "X-Test-Original-Url"
         const val START_URL = "https://uczen.eduvulcan.pl/warszawa/Start?profil=3fb3c253-d84e-49a1-d78d-1ff0aaa9cff4"
+        const val TWO_DIARY_LINKS = """<a class="panel-access__profile" href="/dziennik?broken"></a><a class="panel-access__profile" href="/dziennik?ok"></a>"""
         val CAPTCHA_CHALLENGE = PowChallenge("ebfaa169-9ed1-4116-ab83-9dde475ef182", 100000, 15)
     }
 
@@ -243,6 +245,62 @@ class EduVulcanLoginHelperTest : BaseLocalTest() {
 
         assertTrue("$e", e is ConsentRequiredException)
         assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun login_unknownRedirectAfterCredentials_requiresAdditionalVerification() = runTest {
+        server.enqueueFixture("login-page.html")
+        server.enqueueFixture("query-user-info-nocaptcha.json")
+        server.enqueueRedirect("/konto/klucz-dostepu?token=secret-token")
+
+        val e = runCatching { helper().login("jan@example.com", "secret") }.exceptionOrNull()
+
+        assertTrue("$e", e is AdditionalVerificationRequiredException)
+        assertFalse(e!!.message.orEmpty().contains("secret-token"))
+        assertEquals(3, server.requestCount) // the unknown step is never requested
+    }
+
+    @Test
+    fun login_diaryAccessRedirectsToUnknownPage_requiresAdditionalVerification() = runTest {
+        server.enqueueFixture("login-page.html")
+        server.enqueueFixture("query-user-info-nocaptcha.json")
+        server.enqueueRedirect("/dostep-do-dziennika/")
+        server.enqueueRedirect("/konto/passkey")
+
+        val e = runCatching { helper().login("jan@example.com", "secret") }.exceptionOrNull()
+
+        assertTrue("$e", e is AdditionalVerificationRequiredException)
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun login_failingDiaryLinkDoesNotHideOthers() = runTest {
+        server.enqueueFixture("login-page.html")
+        server.enqueueFixture("query-user-info-nocaptcha.json")
+        server.enqueueRedirect("/dostep-do-dziennika/")
+        server.enqueue(MockResponse().setBody(TWO_DIARY_LINKS))
+        server.enqueue(MockResponse().setResponseCode(500))
+        server.enqueueRedirect(START_URL)
+
+        val diaries = helper().login("jan@example.com", "secret")
+
+        assertEquals(listOf(EduVulcanDiary("eduvulcan.pl", "warszawa")), diaries)
+        assertEquals(6, server.requestCount)
+    }
+
+    @Test
+    fun login_allDiaryLinksFail_rethrowsError() = runTest {
+        server.enqueueFixture("login-page.html")
+        server.enqueueFixture("query-user-info-nocaptcha.json")
+        server.enqueueRedirect("/dostep-do-dziennika/")
+        server.enqueue(MockResponse().setBody(TWO_DIARY_LINKS))
+        server.enqueue(MockResponse().setResponseCode(500))
+        server.enqueue(MockResponse().setResponseCode(503))
+
+        val e = runCatching { helper().login("jan@example.com", "secret") }.exceptionOrNull()
+
+        // A server error is not a definite "no diary on this account".
+        assertTrue("$e", e != null && e !is NoDiaryAccessException)
     }
 
     @Test
