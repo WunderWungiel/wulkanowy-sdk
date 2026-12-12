@@ -31,6 +31,24 @@ internal class EduVulcanSession {
 
     private val sites = ConcurrentHashMap<String, SiteState>()
 
+    /**
+     * Set when eduVULCAN rejected the stored credentials during an automatic re-login (wrong password, 2FA, consents,
+     * password change, no diary, additional verification). While set, automatic restores rethrow it without sending
+     * anything, so one sync does not repeat the rejected password for every request. Only new credentials
+     * ([clearLoginRejection], called by the `Scrapper` email/password setters) or a successful explicit login clear it.
+     */
+    @Volatile
+    var loginRejection: Throwable? = null
+        private set
+
+    fun rejectLogin(error: Throwable) {
+        loginRejection = error
+    }
+
+    fun clearLoginRejection() {
+        loginRejection = null
+    }
+
     fun state(site: String): SiteState = sites[site] ?: SiteState()
 
     /** A restore of [site] finished and the landed `/App` page carried [vParam]. */

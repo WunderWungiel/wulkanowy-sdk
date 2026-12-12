@@ -1,7 +1,13 @@
 package io.github.wulkanowy.sdk.scrapper.eduvulcan
 
+import io.github.wulkanowy.sdk.scrapper.exception.AdditionalVerificationRequiredException
+import io.github.wulkanowy.sdk.scrapper.exception.ConsentRequiredException
+import io.github.wulkanowy.sdk.scrapper.exception.NoDiaryAccessException
 import io.github.wulkanowy.sdk.scrapper.exception.ScrapperException
+import io.github.wulkanowy.sdk.scrapper.exception.TwoFactorRequiredException
+import io.github.wulkanowy.sdk.scrapper.login.BadCredentialsException
 import io.github.wulkanowy.sdk.scrapper.login.NotLoggedInException
+import io.github.wulkanowy.sdk.scrapper.login.PasswordChangeRequiredException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -20,6 +26,8 @@ import java.io.IOException
  *   mutating requests always carry `X-V-RequestVerificationToken` / `X-V-AppGuid` and the messages `/App` is initialised.
  * - A response that shows an expired session ([isNotLoggedIn]) triggers one [restore] and one retry. A second
  *   "not logged in" answer throws [NotLoggedInException]; nothing is wiped.
+ * - A password login rejected by the portal (see [EduVulcanSession.loginRejection]) is sticky: later restores rethrow it
+ *   without any request until the credentials change.
  * - [restore] runs under the per-`Scrapper` [EduVulcanSession.mutex]. A caller whose request was sent before another
  *   restore of the same site finished skips its own restore and only retries (generation check).
  *
@@ -80,6 +88,8 @@ internal class EduVulcanAutoLogin(
                 if (state.failed) throw NotLoggedInException(RESTORE_FAILED)
                 return@withLock false
             }
+            // An earlier password login was rejected: repeating it with the same credentials cannot help.
+            session.loginRejection?.let { throw it.sanitized() }
             val vParam = try {
                 openWithVParam(site)
             } catch (e: Throwable) {
@@ -94,7 +104,12 @@ internal class EduVulcanAutoLogin(
     private suspend fun openWithVParam(site: Site): VParam {
         var result = openSession(site.entryUrl)
         if (result is SessionResult.LoginRequired) {
-            login()
+            try {
+                login()
+            } catch (e: ScrapperException) {
+                if (e.isAccountRejection()) session.rejectLogin(e)
+                throw e
+            }
             result = openSession(site.entryUrl)
         }
         return when (result) {
@@ -103,6 +118,14 @@ internal class EduVulcanAutoLogin(
             SessionResult.LoginRequired -> throw NotLoggedInException(SESSION_LOST)
         }
     }
+
+    /** The portal answered the credentials with an account state that only the user can change; not a transient error. */
+    private fun ScrapperException.isAccountRejection() = this is BadCredentialsException ||
+        this is TwoFactorRequiredException ||
+        this is ConsentRequiredException ||
+        this is PasswordChangeRequiredException ||
+        this is NoDiaryAccessException ||
+        this is AdditionalVerificationRequiredException
 
     /** Messages of our own exceptions are body-free; anything else is replaced, as its message may quote a response. */
     private fun Throwable.sanitized(): IOException = this as? IOException ?: NotLoggedInException("$RESTORE_FAILED (${this::class.java.simpleName})")

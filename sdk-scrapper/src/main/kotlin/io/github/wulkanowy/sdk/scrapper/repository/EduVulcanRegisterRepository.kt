@@ -34,6 +34,7 @@ internal class EduVulcanRegisterRepository(
 
     suspend fun getStudentsEduVulcan(): RegisterUser {
         val diaries = loginHelper.login(email, password)
+        session.clearLoginRejection()
 
         return RegisterUser(
             email = email,

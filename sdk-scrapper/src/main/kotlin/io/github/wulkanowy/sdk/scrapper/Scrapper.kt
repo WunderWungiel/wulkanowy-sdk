@@ -129,6 +129,8 @@ class Scrapper {
             if (field != value) {
                 changeManager.reset()
                 cookieJarCabinet.onUserChange()
+                eduVulcanSession.forgetVParams()
+                eduVulcanSession.clearLoginRejection()
             }
             field = value
         }
@@ -138,6 +140,8 @@ class Scrapper {
             if (field != value) {
                 changeManager.reset()
                 cookieJarCabinet.onUserChange()
+                eduVulcanSession.forgetVParams()
+                eduVulcanSession.clearLoginRejection()
             }
             field = value
         }

@@ -79,6 +79,9 @@ class EduVulcanAutoLoginTest {
 
         @Volatile var acceptPassword = true
 
+        /** `GET /logowanie` answers with a server error (a transient outage). */
+        @Volatile var loginPageError = false
+
         /** API calls keep redirecting to the login even after a successful re-login. */
         @Volatile var apiAlwaysExpired = false
 
@@ -111,7 +114,7 @@ class EduVulcanAutoLoginTest {
         }
 
         private fun portal(method: String, path: String): MockResponse = when {
-            method == "GET" && path == "/logowanie" -> page(fixture("login-page.html"))
+            method == "GET" && path == "/logowanie" -> if (loginPageError) MockResponse().setResponseCode(503) else page(fixture("login-page.html"))
             method == "POST" && path == "/Account/QueryUserInfo" -> json(fixture("query-user-info-nocaptcha.json"))
             method == "POST" && path == "/logowanie" -> if (acceptPassword) {
                 portalLoggedIn = true
@@ -330,6 +333,51 @@ class EduVulcanAutoLoginTest {
         assertEquals(1, results.count { it.exceptionOrNull() is BadCredentialsException })
         assertEquals(1, passwordPosts())
         assertEquals(5, fake.hits.count { it.url.encodedPath.startsWith("/warszawa/api/") })
+    }
+
+    @Test
+    fun autoLogin_rejectedLoginIsNotRepeatedBySequentialRequests() {
+        seedSession(UCZEN)
+        fake.acceptPassword = false
+
+        val first = runCatching { get("${UCZEN}api/Oceny?key=k") }.exceptionOrNull()
+        val second = runCatching { get("${UCZEN}api/Uwagi?key=k") }.exceptionOrNull()
+        val messages = runCatching { get("${WIADOMOSCI}api/Skrzynki") }.exceptionOrNull()
+
+        assertTrue("$first", first is BadCredentialsException)
+        assertTrue("$second", second is BadCredentialsException)
+        assertTrue("$messages", messages is BadCredentialsException)
+        assertEquals(1, passwordPosts())
+        // The later requests are refused before anything is sent.
+        assertEquals(0, hits("GET", "uczen.eduvulcan.pl", "/warszawa/api/Uwagi").size)
+        assertEquals(0, hits("GET", "wiadomosci.eduvulcan.pl", "/warszawa/api/Skrzynki").size)
+    }
+
+    @Test
+    fun autoLogin_rejectionClearedByNewCredentials() {
+        seedSession(UCZEN)
+        fake.acceptPassword = false
+        assertTrue(runCatching { get("${UCZEN}api/Oceny?key=k") }.exceptionOrNull() is BadCredentialsException)
+
+        // What the Scrapper email/password setters do.
+        session.forgetVParams()
+        session.clearLoginRejection()
+        fake.acceptPassword = true
+
+        assertEquals(JSON_OK, get("${UCZEN}api/Oceny?key=k"))
+        assertEquals(2, passwordPosts())
+    }
+
+    @Test
+    fun autoLogin_transientErrorIsNotSticky() {
+        seedSession(UCZEN)
+        fake.loginPageError = true
+        assertTrue(runCatching { get("${UCZEN}api/Oceny?key=k") }.exceptionOrNull() is IOException)
+        assertNull(session.loginRejection)
+
+        fake.loginPageError = false
+        assertEquals(JSON_OK, get("${UCZEN}api/Oceny?key=k"))
+        assertEquals(1, passwordPosts())
     }
 
     @Test
