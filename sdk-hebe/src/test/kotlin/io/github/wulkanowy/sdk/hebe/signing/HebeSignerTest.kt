@@ -117,4 +117,11 @@ class HebeSignerTest {
     private fun md5Hex(text: String): String = MessageDigest.getInstance("MD5")
         .digest(text.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
+
+    @Test
+    fun keyPair_toStringHidesPrivateKey() {
+        val text = HebeKeyPair(publicPem = "PUBLIC", privatePem = TEST_PEM, thumbprint = "thumb").toString()
+        assertFalse(text.contains(TEST_PEM.lines().first { !it.startsWith("-----") }))
+        assertTrue(text.contains("thumb"))
+    }
 }

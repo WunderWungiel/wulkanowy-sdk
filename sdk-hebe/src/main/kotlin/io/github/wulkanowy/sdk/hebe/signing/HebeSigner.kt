@@ -118,4 +118,7 @@ data class HebeKeyPair(
     val publicPem: String,
     val privatePem: String,
     val thumbprint: String,
-)
+) {
+    /** Never prints the private key. */
+    override fun toString() = "HebeKeyPair(thumbprint=$thumbprint, privatePem=***)"
+}
